@@ -34,6 +34,9 @@ Preferred communication style: Simple, everyday language.
 
 **Key Pages**:
 - Home: Displays server status, network information, and available routes
+- Files: File browser interface for navigating and downloading files from the configured directory
+- Logs: HTTP access logging UI showing real-time request monitoring with statistics
+- Config: Server configuration management for port, serve directory, and live reload settings
 - About: Information about the application
 - Docs: User documentation
 - API Reference: REST API documentation
@@ -50,10 +53,41 @@ Preferred communication style: Simple, everyday language.
 **API Endpoints**:
 - `/api/server-info`: Returns server network information (IP address, port, hostname, network interface, uptime, start time)
 - `/api/routes`: Returns list of available application routes
+- `/api/config`: Returns current server configuration (port, serve directory, live reload status)
+- `POST /api/config`: Updates server configuration with validation (port changes require restart)
+- `/api/files?path=<relativePath>`: Lists files and directories with metadata (name, type, size, modified date)
+- `/api/logs`: Returns HTTP request logs with statistics (total, success rate, average response time)
+- `/serve/*`: Serves static files from the configured directory with path traversal protection
 
 **Network Information**: Uses Node.js `os` module to dynamically determine local IPv4 network address and interface name
 
 **Development Server**: Vite integration in middleware mode for HMR during development, with custom error handling that exits process on Vite errors
+
+**Configuration System**: 
+- Persistent JSON-based configuration file (server-config.json) storing port, serve directory, and live reload settings
+- Dynamic configuration updates via API with validation
+- Port changes require manual server restart to take effect
+- Serve directory changes apply immediately to new file operations
+- Configuration loads from file on startup, falling back to defaults
+
+**File Serving**:
+- Configurable root directory for serving static files
+- Secure path traversal protection using path.resolve() and path.relative() validation
+- File browser UI with breadcrumb navigation and folder hierarchy
+- Support for file downloads via /serve/* routes
+- MIME type detection for proper content delivery
+
+**Live Reload**:
+- WebSocket-based communication for real-time file change notifications
+- Chokidar file watcher monitoring the configured serve directory
+- Automatic browser refresh when files are modified, added, or deleted
+- Configurable enable/disable toggle via settings
+
+**Request Logging**:
+- In-memory storage of HTTP request logs (last 100 requests)
+- Captures method, path, status code, duration, timestamp, and IP address
+- Real-time statistics: total requests, success rate (2xx responses), average response time
+- UI displays logs in reverse chronological order with color-coded status indicators
 
 ### Data Storage Solutions
 
@@ -67,8 +101,11 @@ Preferred communication style: Simple, everyday language.
 - Static route definitions
 
 **Schema Validation**: Zod schemas defined in shared layer for type-safe API contracts:
-- `ServerInfo`: Network and server status information
-- `Route`: Application route metadata
+- `ServerInfo`: Network and server status information (IP, port, hostname, uptime, start time)
+- `Route`: Application route metadata (path, name, description)
+- `ServerConfig`: Configuration settings (port, serve directory, live reload toggle)
+- `FileItem`: File system entry metadata (name, path, type, size, modified date)
+- `RequestLog`: HTTP request log entry (method, path, status, duration, timestamp, IP)
 - All schemas provide runtime validation and TypeScript type inference
 
 ### External Dependencies
@@ -102,4 +139,45 @@ Preferred communication style: Simple, everyday language.
 
 **HTTP Client**: Native Fetch API with custom wrapper functions for API requests with automatic error handling and credential inclusion
 
+**Real-time Communication**:
+- WebSocket (ws library) for live reload functionality
+- Automatic reconnection handling on client side
+- Server-side connection tracking and cleanup
+- Custom React hook (use-live-reload) for WebSocket integration
+
+**File System Operations**:
+- Chokidar for efficient file watching with debouncing
+- Node.js fs module for file/directory operations
+- Path utilities for secure file path validation
+- MIME type detection for proper content serving
+
 **Package Management**: npm with package-lock.json for dependency locking
+
+## Recent Changes (November 2025)
+
+### Completed Features
+
+1. **Configuration Management System**
+   - Created persistent configuration file system
+   - Built configuration UI page with form validation
+   - Implemented port, serve directory, and live reload settings
+   - Added proper restart notifications for port changes
+
+2. **File Browser Interface**
+   - Developed secure file listing API with path traversal protection
+   - Created beautiful file browser UI with Material Design aesthetics
+   - Implemented breadcrumb navigation and folder hierarchy
+   - Added file download support via /serve/* routes
+   - Included file metadata display (size, modified date, type)
+
+3. **HTTP Access Logging**
+   - Implemented request logging middleware capturing all HTTP requests
+   - Created logs UI page with statistics dashboard
+   - Added real-time metrics: total requests, success rate, average response time
+   - Built log viewer with color-coded status indicators
+
+4. **Live Reload Functionality**
+   - Integrated WebSocket server for real-time communication
+   - Implemented file watcher using Chokidar for the serve directory
+   - Created custom React hook for WebSocket connection management
+   - Added automatic browser refresh on file changes
