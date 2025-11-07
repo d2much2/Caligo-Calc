@@ -1,18 +1,25 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Server information schema
+export const serverInfoSchema = z.object({
+  ipAddress: z.string(),
+  port: z.number(),
+  hostname: z.string(),
+  networkInterface: z.string(),
+  uptime: z.number(),
+  startTime: z.string(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export type ServerInfo = z.infer<typeof serverInfoSchema>;
+
+// Route information schema
+export const routeSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  description: z.string(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type Route = z.infer<typeof routeSchema>;
+
+// Routes list schema
+export const routesListSchema = z.array(routeSchema);
